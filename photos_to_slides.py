@@ -18,6 +18,7 @@ load_dotenv()
 
 SCOPES = [
     "https://www.googleapis.com/auth/photoslibrary.readonly",
+    "https://www.googleapis.com/auth/photoslibrary.sharing",
     "https://www.googleapis.com/auth/presentations",
 ]
 
@@ -61,11 +62,25 @@ def get_credentials() -> Credentials:
     return creds
 
 
-def extract_album_id(url: str) -> str:
-    match = re.search(r"/album/([^/?&#]+)", url)
-    if not match:
-        raise ValueError(f"Could not extract album ID from URL: {url}")
-    return match.group(1)
+def resolve_album_id(access_token: str, url: str) -> str:
+    """Return the API album ID for both owned (/album/) and shared (/share/) URLs."""
+    share_match = re.search(r"/share/([^/?&#]+)", url)
+    if share_match:
+        share_token = share_match.group(1)
+        headers = {"Authorization": f"Bearer {access_token}"}
+        resp = requests.post(
+            f"{PHOTOS_API_BASE}/sharedAlbums:join",
+            headers=headers,
+            json={"shareToken": share_token},
+        )
+        resp.raise_for_status()
+        return resp.json()["album"]["id"]
+
+    album_match = re.search(r"/album/([^/?&#]+)", url)
+    if album_match:
+        return album_match.group(1)
+
+    raise ValueError(f"Could not extract album ID from URL: {url}")
 
 
 def get_album_photos(access_token: str, album_id: str) -> list:
@@ -189,7 +204,7 @@ def main():
     slides_service = build("slides", "v1", credentials=creds)
 
     print("Fetching photos from album...")
-    album_id = extract_album_id(args.album_url)
+    album_id = resolve_album_id(creds.token, args.album_url)
     photos = get_album_photos(creds.token, album_id)
 
     if not photos:
