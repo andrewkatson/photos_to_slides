@@ -1,19 +1,20 @@
 # photos_to_slides
 
-A script to convert a Google Photos album into a Google Slides presentation. Each photo in the album becomes a full-bleed slide in a new 16:9 deck.
+A script to convert a local folder of photos into a Google Slides presentation. Each photo becomes a full-bleed slide in a new 16:9 deck. Images are uploaded to Google Drive so the Slides API can fetch them.
 
 ## Prerequisites
 
 - Python 3.8+
-- A Google account with access to the album you want to convert
-- A Google Cloud project with the **Google Photos Library API** and **Google Slides API** enabled
+- A Google account
+- A local folder of photos you want to turn into a slideshow
+- A Google Cloud project with the **Google Drive API** and **Google Slides API** enabled
 
 ## Google Cloud Setup
 
 1. Go to the [Google Cloud Console](https://console.cloud.google.com/) and create a new project (or select an existing one).
 
 2. Enable the required APIs:
-   - [Google Photos Library API](https://console.cloud.google.com/apis/library/photoslibrary.googleapis.com)
+   - [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com)
    - [Google Slides API](https://console.cloud.google.com/apis/library/slides.googleapis.com)
 
 3. Create OAuth 2.0 credentials:
@@ -21,9 +22,6 @@ A script to convert a Google Photos album into a Google Slides presentation. Eac
    - Choose **Desktop app** as the application type
    - Download the credentials JSON file and save it as `credentials.json` in the project directory (or any path — see Environment Variables below)
 
-4. Add your Google account as a test user:
-   - Go to **APIs & Services → OAuth consent screen → Test users**
-   - Add the Google account you'll use to run the script
 
 ## Installation
 
@@ -56,21 +54,21 @@ cp .env.example .env
 ## Usage
 
 ```bash
-python photos_to_slides.py --album-url "<Google Photos album URL>" [--title "My Slideshow"]
+python photos_to_slides.py --album-path "<path to local photo folder>" [--title "My Slideshow"]
 ```
 
 ### Flags
 
 | Flag | Required | Default | Description |
 |---|---|---|---|
-| `--album-url` | Yes | — | Full URL of the Google Photos album |
+| `--album-path` | Yes | — | Path to a local folder of photos |
 | `--title` | No | `Photo Slideshow` | Title for the created Google Slides presentation |
 
 ### Example
 
 ```bash
 python photos_to_slides.py \
-  --album-url "https://photos.google.com/album/ABC123XYZ" \
+  --album-path ~/Pictures/Summer2024 \
   --title "Summer 2024"
 ```
 
@@ -89,6 +87,7 @@ https://docs.google.com/presentation/d/<presentation-id>/edit
 
 ## Notes
 
-- Only photos are included; videos in the album are skipped.
-- The album must be accessible to the authenticated Google account.
-- Google Photos `baseUrl` values expire after ~60 minutes, so the script should be run to completion without long interruptions.
+- Supported formats: JPEG, PNG, GIF, BMP, WebP, TIFF.
+- Images are sorted alphabetically by filename.
+- Photos are uploaded to a Google Drive folder (named after `--title`) so the Slides API can fetch them. That folder stays in your Drive after the script finishes — the presentation embeds the images so you can delete the folder later if you want.
+- Videos and non-image files in the folder are ignored.

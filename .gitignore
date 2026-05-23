@@ -155,6 +155,7 @@ activemq-data/
 # Google OAuth credentials and token cache
 credentials.json
 token.json
+.upload_cache.json
 env/
 venv/
 ENV/
